@@ -7,13 +7,21 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'package:counter/main.dart';
+import 'package:counter/model/app_model.dart';
 
 void main() {
   testWidgets('Counter has a plus button', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    // Build our app and trigger a frame. MyApp expects an AppModel provider
+    // above it, the same as in main().
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (context) => AppModel(),
+        child: const MyApp(),
+      ),
+    );
 
     // Verify that there is a plus button.
     expect(find.byIcon(Icons.add), findsOneWidget);
