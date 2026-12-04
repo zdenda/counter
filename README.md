@@ -1,16 +1,135 @@
-# counter
+# Counter
 
-A simple tally counter app in Flutter.
+A simple tally counter app for Android, written in Flutter.
 
-## Getting Started
+Create any number of named counters and tap to count. Every tap is stored as a
+timestamped event, so each counter also has a history that can be annotated and
+corrected.
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+- Any number of named counters; the list shows each counter's value and how
+  long ago it was last incremented.
+- Detail page with the counter's full event history, newest first.
+- Per event: add or edit a note (tap), change the date and time (long press),
+  delete.
+- Rename or remove a counter.
+- Export all data to a JSON file through the system share sheet, and import it
+  back from a file.
+- Light and dark theme, following the system setting.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Platform
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Android only — the repository contains just the `android/` platform folder.
+
+- Application ID: `eu.zkkn.app.counter`
+- Debug builds get the suffix `.debug`, so a debug build installs next to a
+  release build and keeps its own data.
+- The release build type has no signing config in the repository.
+
+## How it works
+
+| Concern | Solution |
+|---|---|
+| State | `provider` — a single `ChangeNotifier`, `AppModel`, provided above `MyApp` in `main()` |
+| Storage | `sqflite` — SQLite database `counter.db` |
+| Dates | `jiffy` — date formatting and "5 minutes ago" texts |
+| Export | `path_provider` (temporary file) + `share_plus` (share sheet) |
+| Import | `file_picker` |
+| About dialog | `package_info_plus` (app version) |
+
+### Source layout
+
+```text
+lib/
+  main.dart                 app entry, light/dark themes, routes
+  model/
+    app_model.dart          ChangeNotifier; in-memory cache over the repository
+    repository.dart         all SQL: schema, migrations, queries
+    objects/counter.dart    Counter
+    objects/event.dart      Event
+  pages/
+    home/home.dart          counter list (route "/")
+    home/dialogs.dart       new counter, export/import, about
+    detail/detail.dart      one counter and its events (route "/detail")
+    detail/dialogs.dart     rename, remove, event note, event time
+  utils/                    small extensions and shared widgets
+test/                       unit and widget tests
+```
+
+The UI never talks to the database directly: pages call `AppModel`, which calls
+the static methods of `Repository` and then notifies its listeners.
+
+### Data model
+
+Schema version 3, defined in `lib/model/repository.dart`:
+
+| Table | Columns |
+|---|---|
+| `counter` | `id` (primary key, autoincrement), `name` |
+| `event` | `id` (primary key, autoincrement), `counter_id` → `counter.id` (cascade on delete and update), `time` (milliseconds since epoch, defaults to now), `note` |
+
+- A counter's value is not stored; it is the number of its events.
+- Foreign keys are switched on in `onConfigure`, so removing a counter removes
+  its events.
+- There is an index on `event.counter_id`.
+- Migrations: version 2 introduced the `event` table (databases created with
+  version 1 still carry an obsolete `counter.value` column); version 3 added
+  `event.note`.
+
+### Export format
+
+The export is a JSON array with one object per counter. The file is named
+`counter-data-export_<yyyy-MM-dd>.json`.
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Coffee",
+    "events": [
+      { "id": 10, "time": "2026-12-04T08:15:30.123", "note": null }
+    ]
+  }
+]
+```
+
+- `time` is ISO 8601 in local time; events are sorted by `id`.
+- Import always adds: every counter in the file becomes a new counter and the
+  IDs in the file are ignored. Importing the same file twice duplicates the
+  data.
+
+## Development
+
+```sh
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+### Where versions are defined
+
+| What | Where |
+|---|---|
+| Dart SDK constraint, package versions, app version | `pubspec.yaml` |
+| Android Gradle Plugin, Kotlin Gradle Plugin | `android/settings.gradle` |
+| Gradle | `android/gradle/wrapper/gradle-wrapper.properties` |
+| compileSdk, minSdk, targetSdk | Flutter's defaults (`flutter.*` in `android/app/build.gradle`) |
+
+Each Flutter release supports only a range of Android Gradle Plugin, Gradle and
+Kotlin versions, so these files have to move together with the Flutter SDK.
+
+### JDK
+
+Gradle only runs on JDK versions it knows (for example, Gradle 8.14.x runs on
+Java up to 24). By default Flutter uses the JDK bundled with Android Studio,
+which can be newer than the project's Gradle supports. `flutter doctor -v`
+shows which JDK is used; `flutter config --jdk-dir <path>` selects another one.
+
+## Conventions
+
+- Package versions in `pubspec.yaml` are pinned exactly (no `^`), so every
+  upgrade is deliberate.
+- `.artifacts/` holds local working documents. It is git-ignored.
