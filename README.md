@@ -117,6 +117,7 @@ flutter build apk --debug
 | Android Gradle Plugin, Kotlin Gradle Plugin | `android/settings.gradle` |
 | Gradle | `android/gradle/wrapper/gradle-wrapper.properties` |
 | compileSdk, minSdk, targetSdk | Flutter's defaults (`flutter.*` in `android/app/build.gradle`) |
+| Flutter SDK and JDK of the GitHub build | `.github/workflows/build.yml` |
 
 Each Flutter release supports only a range of Android Gradle Plugin, Gradle and
 Kotlin versions, so these files have to move together with the Flutter SDK.
@@ -127,6 +128,27 @@ Gradle only runs on JDK versions it knows (for example, Gradle 8.14.x runs on
 Java up to 24). By default Flutter uses the JDK bundled with Android Studio,
 which can be newer than the project's Gradle supports. `flutter doctor -v`
 shows which JDK is used; `flutter config --jdk-dir <path>` selects another one.
+
+### Continuous integration
+
+`.github/workflows/build.yml` rebuilds the project on GitHub Actions, in a
+clean environment that does not depend on the local machine.
+
+| When | What is built | Artifact |
+|---|---|---|
+| Every push, any branch | `flutter pub get --enforce-lockfile`, `flutter analyze` (fails on errors only), `flutter test`, debug APK | `counter-debug-apk`, kept 14 days |
+| A `v*` tag, or a manual run with "release" ticked | The same, plus a release APK and app bundle | `counter-release-unsigned`, kept 30 days |
+
+- The Flutter SDK and the JDK are pinned at the top of the workflow file
+  (`FLUTTER_VERSION`, `JAVA_VERSION`). Change `FLUTTER_VERSION` in the same
+  commit as the SDK the project is developed with. A manual run can override
+  it for that one run.
+- The workflow holds no keys. Release files come out **unsigned** and are
+  signed locally (`zipalign` and `apksigner` for the APK, `jarsigner` for the
+  app bundle).
+- Every run signs its debug APK with a new throwaway key, so it cannot be
+  installed over a debug build from another run or from a local machine:
+  uninstall `eu.zkkn.app.counter.debug` first.
 
 ## Conventions
 
