@@ -54,7 +54,7 @@ lib/
     detail/detail.dart      one counter and its events (route "/detail")
     detail/dialogs.dart     rename, remove, event note, event time
   utils/                    small extensions and shared widgets
-test/                       unit and widget tests
+test/                       unit and widget tests, see "Tests" below
 ```
 
 The UI never talks to the database directly: pages call `AppModel`, which calls
@@ -108,6 +108,26 @@ flutter analyze
 flutter test
 flutter build apk --debug
 ```
+
+### Tests
+
+`flutter test` runs everything in `test/` on the development machine; no
+device or emulator is needed.
+
+| Folder | What it tests |
+|---|---|
+| `test/model/` | `Counter` and `Event`, including the export format |
+| `test/utils/` | the extensions and the shared dialog button |
+| `test/pages/` | the home page, the detail page and their dialogs |
+| `test/support/` | helpers, not tests: `FakeAppModel` and the app starter |
+
+The page tests run the real UI on top of `FakeAppModel`, an `AppModel` that
+keeps counters and events in memory. The real `AppModel` needs the sqflite
+plugin, which exists only on a device.
+
+Not covered by tests: the SQL in `Repository`, the caching in `AppModel`,
+export and import (they call plugins and the database directly), and
+everything that happens on Android itself.
 
 ### Where versions are defined
 
