@@ -134,9 +134,9 @@ everything that happens on Android itself.
 | What | Where |
 |---|---|
 | Dart SDK constraint, package versions, app version | `pubspec.yaml` |
-| Android Gradle Plugin, Kotlin Gradle Plugin | `android/settings.gradle` |
+| Android Gradle Plugin, Kotlin Gradle Plugin | `android/settings.gradle.kts` |
 | Gradle | `android/gradle/wrapper/gradle-wrapper.properties` |
-| compileSdk, minSdk, targetSdk | Flutter's defaults (`flutter.*` in `android/app/build.gradle`) |
+| compileSdk, minSdk, targetSdk | Flutter's defaults (`flutter.*` in `android/app/build.gradle.kts`) |
 | Flutter SDK and JDK of the GitHub build | `.github/workflows/build.yml` |
 
 Each Flutter release supports only a range of Android Gradle Plugin, Gradle and
