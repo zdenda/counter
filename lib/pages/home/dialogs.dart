@@ -150,8 +150,10 @@ Future<bool> _exportData() async {
 
   await exportFile.writeAsString(jsonEncode(data));
 
-  await Share.shareXFiles([XFile(exportFile.path, mimeType: "application/json")],
-      subject: "Counter data export");
+  await SharePlus.instance.share(ShareParams(
+    files: [XFile(exportFile.path, mimeType: 'application/json')],
+    subject: 'Counter data export',
+  ));
 
   return true;
 }

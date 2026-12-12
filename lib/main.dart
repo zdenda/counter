@@ -35,7 +35,7 @@ class MyApp extends StatelessWidget {
     );
     final darkTheme = ThemeData(
       colorScheme: darkColorScheme,
-      dialogBackgroundColor: darkColorScheme.surfaceContainerHigh,
+      dialogTheme: DialogThemeData(backgroundColor: darkColorScheme.surfaceContainerHigh),
     );
 
     return MaterialApp(
