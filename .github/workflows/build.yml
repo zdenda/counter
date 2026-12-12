@@ -27,7 +27,7 @@ concurrency:
 
 env:
   # Keep in step with the Flutter SDK the project is developed with.
-  FLUTTER_VERSION: '3.35.7'
+  FLUTTER_VERSION: '3.50.3'
   JAVA_VERSION: '21'
 
 jobs:

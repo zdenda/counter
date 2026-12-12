@@ -157,12 +157,10 @@ Future<bool> _exportData() async {
 }
 
 Future<bool> _importData() async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles();
-  if (result == null) return false; // User canceled the picker
+  PlatformFile? file = await FilePicker.pickFile();
+  if (file == null) return false; // User canceled the picker
 
-  File file = File(result.files.single.path!);
-
-  List<dynamic> data = jsonDecode(await file.readAsString());
+  List<dynamic> data = jsonDecode(utf8.decode(await file.readAsBytes()));
   await Future.forEach(data, (dynamic element) async {
     Map<String, dynamic> counterData = element as Map<String, dynamic>;
     Counter c = Counter.fromJson(counterData);
