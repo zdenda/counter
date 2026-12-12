@@ -147,6 +147,32 @@ void main() {
       expect(find.widgetWithText(AppBar, 'Coffee'), findsOneWidget);
       expect(model.currentCounters.single.name, 'Coffee');
     });
+
+    testWidgets('keeps the name when it is cancelled', (tester) async {
+      await openDialog(tester);
+
+      await tester.enterText(find.byType(TextFormField), 'Latte');
+      await tester.tap(dialogButton('CANCEL'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Coffee'), findsOneWidget);
+      expect(model.currentCounters.single.name, 'Coffee');
+    });
+
+    testWidgets('leaves an unnamed counter unnamed when nothing is typed',
+        (tester) async {
+      final id = model.seed(null);
+      await pumpApp(tester, model);
+      await tester.tap(find.text('#$id'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.edit));
+      await tester.pumpAndSettle();
+      await tester.tap(dialogButton('OK'));
+      await tester.pumpAndSettle();
+
+      expect(model.currentCounters.single.toMap()['name'], isNull);
+    });
   });
 
   group('remove counter dialog', () {

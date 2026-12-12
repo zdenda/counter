@@ -13,32 +13,29 @@ class Dialogs {
   static void showEditDialog(BuildContext context, Counter? counter) async {
     final appModel = Provider.of<AppModel>(context, listen: false);
 
-    Counter? editedCounter = await showDialog<Counter>(
+    String? newName = await showDialog<String>(
         context: context,
         builder: (BuildContext context) {
-          return StatefulBuilder(builder: (context, setState) {
-            return AlertDialog(
-              title: const Text('Edit counter'),
-              content: TextFormField(
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Name'),
-                initialValue: counter!.name,
-                onChanged: (value) {
-                  value = value.trim();
-                  if (!value.isNullOrEmpty()) counter.name = value;
-                },
-              ),
-              actions: <Widget>[
-                MyTextButton(text: 'CANCEL', onPressed: () => Navigator.of(context).pop()),
-                MyTextButton(text: 'OK', onPressed: () => Navigator.of(context).pop(counter)),
-              ],
-            );
-          });
+          String? name; // stays null until the user types
+          return AlertDialog(
+            title: const Text('Edit counter'),
+            content: TextFormField(
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Name'),
+              initialValue: counter!.name,
+              onChanged: (value) => name = value.trim(),
+            ),
+            actions: <Widget>[
+              MyTextButton(text: 'CANCEL', onPressed: () => Navigator.of(context).pop()),
+              MyTextButton(text: 'OK', onPressed: () => Navigator.of(context).pop(name)),
+            ],
+          );
         });
 
-    if (editedCounter != null) {
-      await appModel.updateCounter(editedCounter);
+    if (!newName.isNullOrEmpty()) {
+      counter!.name = newName!;
+      await appModel.updateCounter(counter);
     }
   }
 
