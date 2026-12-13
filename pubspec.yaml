@@ -40,6 +40,7 @@ dependencies:
   path_provider: 2.1.6
   file_picker: 13.6.1
   material_ui: 1.13.0
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +52,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  # The tests put a fake in the place of url_launcher's platform side.
+  url_launcher_platform_interface: 2.3.2
+  plugin_platform_interface: 2.1.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

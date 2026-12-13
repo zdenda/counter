@@ -3,8 +3,10 @@ import 'package:counter/pages/detail/detail.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../support/fake_app_model.dart';
+import '../support/fake_url_launcher.dart';
 import '../support/pump_app.dart';
 
 void main() {
@@ -202,6 +204,64 @@ void main() {
       await tester.tap(dialogButton('OK'));
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);
+    });
+
+    group('links in About', () {
+      const links = {
+        'Privacy policy': 'https://github.com/zdenda/counter/wiki/Privacy-policy',
+        'Source code': 'https://github.com/zdenda/counter',
+      };
+
+      late FakeUrlLauncher launcher;
+      late UrlLauncherPlatform realLauncher;
+
+      setUp(() {
+        realLauncher = UrlLauncherPlatform.instance;
+        launcher = FakeUrlLauncher();
+        UrlLauncherPlatform.instance = launcher;
+      });
+
+      tearDown(() => UrlLauncherPlatform.instance = realLauncher);
+
+      /// Opens the About dialog and returns its link called [label].
+      Future<Finder> openAbout(WidgetTester tester, String label) async {
+        await openMenu(tester);
+        await tester.tap(find.text('About'));
+        await tester.pumpAndSettle();
+        final link = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(label),
+        );
+        expect(link, findsOneWidget);
+        return link;
+      }
+
+      for (final MapEntry(key: label, value: address) in links.entries) {
+        testWidgets('$label opens in the default browser', (tester) async {
+          final link = await openAbout(tester, label);
+          expect(launcher.launched, isEmpty);
+
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+
+          expect(launcher.launched,
+              [(address, PreferredLaunchMode.externalApplication)]);
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+        });
+
+        testWidgets('$label shows its address when no app can open it',
+            (tester) async {
+          launcher.opens = false;
+          final link = await openAbout(tester, label);
+
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+
+          expect(launcher.launched, hasLength(1));
+          expect(find.text('No app can open $address'), findsOneWidget);
+        });
+      }
     });
 
     testWidgets('Export / Import asks which of the two', (tester) async {

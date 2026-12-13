@@ -38,7 +38,7 @@ Android only — the repository contains just the `android/` platform folder.
 | First day of the week | Android's own setting (Settings > System > Languages > Regional preferences, Android 14 and newer; without it the default of the system locale). `MainActivity` reads it with `LocalePreferences` and answers on the method channel `eu.zkkn.app.counter/locale`; the date picker asks each time it opens |
 | Export | `path_provider` (temporary file) + `share_plus` (share sheet) |
 | Import | `file_picker` |
-| About dialog | `package_info_plus` (app version) |
+| About dialog | `package_info_plus` (app version); `url_launcher` opens the two links, "Privacy policy" (the project's wiki page) and "Source code" (the GitHub repository), in the default browser of the device |
 
 ### Source layout
 
@@ -123,11 +123,12 @@ device or emulator is needed.
 | `test/model/` | `Counter` and `Event`, including the export format |
 | `test/utils/` | the extensions, the shared dialog button and the first day of the week |
 | `test/pages/` | the home page, the detail page and their dialogs |
-| `test/support/` | helpers, not tests: `FakeAppModel` and the app starter |
+| `test/support/` | helpers, not tests: `FakeAppModel`, the app starter and `FakeUrlLauncher` |
 
 The page tests run the real UI on top of `FakeAppModel`, an `AppModel` that
 keeps counters and events in memory. The real `AppModel` needs the sqflite
-plugin, which exists only on a device.
+plugin, which exists only on a device. `FakeUrlLauncher` takes the place of
+the platform side of `url_launcher`: it opens nothing and records the address.
 
 Not covered by tests: the SQL in `Repository`, the caching in `AppModel`,
 export and import (they call plugins and the database directly), and

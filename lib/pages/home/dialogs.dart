@@ -8,18 +8,24 @@ import 'package:counter/model/repository.dart';
 import 'package:counter/utils/extensions.dart';
 import 'package:counter/utils/widgets.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 
 enum DialogResult { export, import }
 
 
 class Dialogs {
+
+  // The pages that the links of the About dialog open
+  static final Uri _privacyPolicy = Uri.parse('https://github.com/zdenda/counter/wiki/Privacy-policy');
+  static final Uri _sourceCode = Uri.parse('https://github.com/zdenda/counter');
 
   static void showAddCounterDialog(BuildContext context) async {
     final appModel = Provider.of<AppModel>(context, listen: false);
@@ -80,6 +86,11 @@ class Dialogs {
                     },
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: _link(context, 'Privacy policy', _privacyPolicy),
+                ),
+                _link(context, 'Source code', _sourceCode),
               ],
             ),
             actions: <Widget>[
@@ -88,6 +99,32 @@ class Dialogs {
           );
         }
     );
+  }
+
+  /// A link of the About dialog.
+  static Widget _link(BuildContext context, String label, Uri address) {
+    return TextButton.icon(
+      onPressed: () => _openInBrowser(context, address),
+      icon: const Icon(Icons.open_in_new, size: 18),
+      label: Text(label),
+    );
+  }
+
+  /// Opens [address] in the browser that is the default on the device.
+  static Future<void> _openInBrowser(BuildContext context, Uri address) async {
+    bool opened;
+    try {
+      opened = await launchUrl(address, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      opened = false;
+    }
+
+    if (!opened && context.mounted) {
+      // no app on the device took the address, so the user gets it to read
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No app can open $address'))
+      );
+    }
   }
 
   static void showExportDialog(BuildContext context, AppModel appModel) async {
