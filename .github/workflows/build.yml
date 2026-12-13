@@ -49,9 +49,17 @@ jobs:
           VERSION: ${{ inputs.flutter_version || env.FLUTTER_VERSION }}
         run: |
           git clone --depth 1 --branch "$VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          # A clone of a tag is on no branch. The Flutter tool then calls its channel
+          # "[user-branch]" and uses the master channel's feature defaults, which differ
+          # from stable's (in 3.50.3 they put EnableHcpp=true into the Android manifest).
+          # The project is developed on the stable channel, so name the checkout "stable".
+          git -C "$RUNNER_TEMP/flutter" symbolic-ref -q HEAD > /dev/null || git -C "$RUNNER_TEMP/flutter" switch -c stable
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
-      - run: flutter --version
+      - name: Show the Flutter version and check its channel
+        run: |
+          flutter --version
+          flutter --version --machine | grep -q '"channel": "stable"' || { echo "::error::Flutter is not on the stable channel, so its feature defaults differ from the local SDK's"; exit 1; }
 
       # The lockfile is enforced unless a manual run overrides the Flutter version.
       - name: Get packages

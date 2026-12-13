@@ -170,6 +170,11 @@ clean environment that does not depend on the local machine.
   (`FLUTTER_VERSION`, `JAVA_VERSION`). Change `FLUTTER_VERSION` in the same
   commit as the SDK the project is developed with. A manual run can override
   it for that one run.
+- Flutter is cloned by tag and the checkout is then named `stable`. Without
+  that name the Flutter tool reports the channel "[user-branch]" and uses the
+  master channel's feature defaults, which differ from those of a local SDK on
+  the stable channel (with 3.50.3 the builds got `EnableHcpp=true` in the
+  Android manifest). The run fails if the channel is not `stable`.
 - The workflow holds no keys. Release files come out **unsigned** and are
   signed locally (`zipalign` and `apksigner` for the APK, `jarsigner` for the
   app bundle).
