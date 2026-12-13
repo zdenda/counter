@@ -176,11 +176,37 @@ clean environment that does not depend on the local machine.
   the stable channel (with 3.50.3 the builds got `EnableHcpp=true` in the
   Android manifest). The run fails if the channel is not `stable`.
 - The workflow holds no keys. Release files come out **unsigned** and are
-  signed locally (`zipalign` and `apksigner` for the APK, `jarsigner` for the
-  app bundle).
+  signed locally, see "Releasing".
 - Every run signs its debug APK with a new throwaway key, so it cannot be
   installed over a debug build from another run or from a local machine:
   uninstall `eu.zkkn.app.counter.debug` first.
+
+### Releasing
+
+The release build type has no signing config on purpose, so every release
+build, local or from GitHub, is unsigned. (Flutter's documentation signs inside
+the Gradle build with an `android/key.properties` file instead; that would need
+the keys wherever the build runs.)
+
+1. Set `version:` in `pubspec.yaml` (name and build number, for example
+   `1.1.0+13`) and commit it.
+2. Tag that commit on `master` as `v<name>-<build number>`, for example
+   `v1.1.0-13`, and push the tag. The GitHub build of the tag also produces the
+   unsigned release files.
+3. Build: `flutter build appbundle --release` (and `flutter build apk --release`
+   if an APK is wanted), or take the files from the tag's GitHub run.
+4. Sign the app bundle:
+   `apksigner sign --ks <keystore> --min-sdk-version 24 --out app-release-<build number>.aab app-release.aab`.
+   `--min-sdk-version` is the app's minSdk; `apksigner` cannot read it from a
+   bundle. Android's documentation names `jarsigner` for bundles, but
+   `apksigner` writes the same JAR signature (plus a v2/v3 block), and Google
+   Play accepts it. `jarsigner -verify <file>.aab` checks the result;
+   `apksigner verify` does not work on a bundle.
+5. Sign an APK, if wanted:
+   `apksigner sign --ks <keystore> --out counter.apk app-release.apk`. The
+   unsigned APK is already aligned (`zipalign -c -P 16 4 app-release.apk`
+   confirms it), so no `zipalign` step is needed.
+6. Upload the signed bundle to Google Play.
 
 ## Conventions
 
