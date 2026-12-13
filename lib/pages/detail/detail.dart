@@ -3,7 +3,7 @@ import 'package:counter/model/objects/counter.dart';
 import 'package:counter/model/objects/event.dart';
 import 'package:counter/pages/detail/dialogs.dart';
 import 'package:counter/utils/extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:provider/provider.dart';
 

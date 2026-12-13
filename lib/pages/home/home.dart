@@ -4,7 +4,7 @@ import 'package:counter/model/app_model.dart';
 import 'package:counter/model/objects/counter.dart';
 import 'package:counter/pages/detail/detail.dart';
 import 'package:counter/pages/home/dialogs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:provider/provider.dart';
 

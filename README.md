@@ -31,6 +31,7 @@ Android only — the repository contains just the `android/` platform folder.
 
 | Concern | Solution |
 |---|---|
+| User interface | `material_ui` — Flutter's Material widgets as a standalone package; import `package:material_ui/material_ui.dart`, not the deprecated `package:flutter/material.dart` |
 | State | `provider` — a single `ChangeNotifier`, `AppModel`, provided above `MyApp` in `main()` |
 | Storage | `sqflite` — SQLite database `counter.db` |
 | Dates | `jiffy` — date formatting and "5 minutes ago" texts |
