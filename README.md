@@ -81,6 +81,13 @@ Schema version 3, defined in `lib/model/repository.dart`:
   version 1 still carry an obsolete `counter.value` column); version 3 added
   `event.note`.
 
+To change the schema, raise `version` in `Repository`, write the new shape
+into `onCreate` and add an `if (oldVersion < n)` step to `onUpgrade`. The steps
+run in order, so a database of any earlier version ends up current. Installed
+apps hold their users' data, so a migration has to keep it. `Repository` has
+no automated tests: try a migration on a device, starting from a database made
+by the previous version.
+
 ### Export format
 
 The export is a JSON array with one object per counter. The file is named
@@ -113,6 +120,18 @@ flutter test
 flutter build apk --debug
 ```
 
+What a machine needs:
+
+- The Flutter SDK from the stable channel, in the version named by
+  `FLUTTER_VERSION` in `.github/workflows/build.yml`. `pubspec.lock` belongs
+  to that version; another one may want other package versions.
+- The Android SDK, and a JDK that the project's Gradle version runs on (see
+  "JDK").
+
+Build with the Flutter tool, not with Gradle directly. The Gradle wrapper
+(`gradlew`, `gradle-wrapper.jar`) is not in the repository; the Flutter tool
+puts it into `android/` when it builds.
+
 ### Tests
 
 `flutter test` runs everything in `test/` on the development machine; no
@@ -130,10 +149,59 @@ keeps counters and events in memory. The real `AppModel` needs the sqflite
 plugin, which exists only on a device. `FakeUrlLauncher` takes the place of
 the platform side of `url_launcher`: it opens nothing and records the address.
 
+`FakeAppModel` extends `AppModel` and overrides every method that reaches the
+database. A new `AppModel` method that calls `Repository` needs an override
+there as well; without it the page tests would call the sqflite plugin.
+
 Not covered by tests: the SQL in `Repository`, the caching in `AppModel`,
 export and import (they call plugins and the database directly), and
 everything that happens on Android itself, which includes `MainActivity`'s
 answer about the first day of the week (the tests answer in its place).
+
+### Checking a change
+
+Before a change is handed over:
+
+1. `flutter analyze` reports nothing new. What it reports today is all of the
+   level "info"; [issue 12](https://github.com/zdenda/counter/issues/12) is
+   about clearing it.
+2. `flutter test` passes. New behaviour of a page gets a test in `test/pages/`.
+3. `flutter build apk --debug` builds, and the change was tried in the running
+   app, on an emulator or a phone. Nothing else checks the database, the
+   plugins and the Android side (see "Tests").
+4. After the push, the GitHub build of the commit is green.
+
+The debug build is an app of its own with its own data (see "Platform"), so
+trying it does not touch an installed release. Never uninstall the release app
+or clear its data on a device to make room for a test: it may hold real data.
+
+### Trying a release build on a device
+
+A release build differs from a debug build in more than speed:
+
+- Flutter's Gradle plugin shrinks it with R8. The project's own keep rules are
+  in `android/app/proguard-rules.pro`.
+- It has no `INTERNET` permission. Only the debug build has one, from
+  `android/app/src/debug/AndroidManifest.xml`, because the Flutter tool needs
+  it.
+
+So a change on the Android side (the Gradle files, the manifest,
+`MainActivity`, a new or upgraded plugin) is tried as a release build too. The
+release files of this project cannot be installed as they are: they are
+unsigned, and under the real application ID Android would not install them
+over an app signed with another key, such as the one from Google Play. For one
+build, add two lines to the `release` build type in
+`android/app/build.gradle.kts`, and do not commit them:
+
+```kotlin
+applicationIdSuffix = ".reltest"
+signingConfig = signingConfigs.getByName("debug")
+```
+
+`flutter build apk --release` then makes an APK that installs as
+`eu.zkkn.app.counter.reltest`, beside the real app and the debug build.
+Afterwards remove the two lines, uninstall the test app and build again, so
+that the build folder holds the real release files.
 
 ### Where versions are defined
 
@@ -155,6 +223,34 @@ Gradle only runs on JDK versions it knows (for example, Gradle 8.14.x runs on
 Java up to 24). By default Flutter uses the JDK bundled with Android Studio,
 which can be newer than the project's Gradle supports. `flutter doctor -v`
 shows which JDK is used; `flutter config --jdk-dir <path>` selects another one.
+
+### Upgrading Flutter
+
+Plan a Flutter upgrade before `flutter upgrade` is run: a new SDK can refuse
+the project's build files. Flutter 3.50.3, for one, stops every Android build
+with an Android Gradle Plugin below 9.1.1, Gradle below 9.3.1 or a Kotlin
+plugin below 2.4.10. What the upgrade from 3.35 to 3.50 in December 2026
+taught:
+
+- The limits of a Flutter version are in its own source. In 3.50.3 that is
+  `packages/flutter_tools/gradle/src/main/kotlin/DependencyVersionChecker.kt`
+  (`error…` is the lowest accepted version, `warn…` the recommended one),
+  with `packages/flutter_tools/lib/src/android/gradle_utils.dart` and the
+  project templates in `packages/flutter_tools/templates/app/`.
+- The SDK and the build tools can change in separate steps only if one set of
+  build tools is accepted by both SDK versions. Otherwise they change in one
+  commit, together with `pubspec.lock` and `FLUTTER_VERSION` in the workflow.
+- Check every plugin against the new build tools: its changelog, and its
+  `android/build.gradle(.kts)` in the pub cache. (Android Gradle Plugin 9
+  needed `file_picker` 12 or newer, which changed the import code.)
+- Framework changes: https://docs.flutter.dev/release/breaking-changes, one
+  section per skipped release, each item checked against the code.
+- Order the steps so that the app builds and can be tried after each one, and
+  make each step one commit.
+- Run `flutter upgrade` from a folder that is not a Flutter project, with
+  Android Studio closed. The command also upgrades the packages of the project
+  it is started in, and on Windows it fails while the IDE keeps the Dart SDK
+  in use.
 
 ### Continuous integration
 
@@ -213,3 +309,27 @@ the keys wherever the build runs.)
 - Package versions in `pubspec.yaml` are pinned exactly (no `^`), so every
   upgrade is deliberate.
 - `.artifacts/` holds local working documents. It is git-ignored.
+- This README is the project's documentation. A change that makes something
+  here untrue corrects it in the same commit.
+- Commits: one topic each. The title says in the imperative what the commit
+  does ("Add …", "Upgrade …"), the body says why. A commit that settles an
+  issue ends its title with `[fix #<number>]`, which closes the issue on
+  GitHub when the commit reaches `master`.
+- Texts of the user interface are English and written directly in the
+  widgets. The page tests find widgets by these texts, so a changed text
+  usually means a changed test.
+- The app keeps its data on the device and sends nothing anywhere; the
+  [privacy policy](https://github.com/zdenda/counter/wiki/Privacy-policy) says
+  so. A change in what the app does with data (a permission, network access,
+  backup) needs the policy and the app's Data safety answers on Google Play to
+  change with it.
+- Signing keys and their passwords never enter the repository, the build
+  scripts or the GitHub workflow. The owner signs and uploads the releases.
+
+## Planned work
+
+Ideas and planned changes are the repository's
+[issues](https://github.com/zdenda/counter/issues). An issue describes how the
+app behaves today, what is proposed and how to check the result. Points under
+"To decide" are questions for the owner; they are answered before the work
+starts.
