@@ -2,6 +2,7 @@ import 'package:counter/model/app_model.dart';
 import 'package:counter/model/objects/counter.dart';
 import 'package:counter/model/objects/event.dart';
 import 'package:counter/utils/extensions.dart';
+import 'package:counter/utils/first_day_of_week.dart';
 import 'package:counter/utils/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jiffy/jiffy.dart';
@@ -119,14 +120,25 @@ class Dialogs {
   static void showEditNoteTimeDialog(BuildContext context, Event event) async {
     final appModel = Provider.of<AppModel>(context, listen: false);
 
-    pickDate(DateTime initialDate, void Function(DateTime) onDatePicked) => {
-          showDatePicker(
+    Future<void> pickDate(DateTime initialDate, void Function(DateTime) onDatePicked) async {
+      // asked every time, so a change in Android's settings shows at once
+      final int? firstDayOfWeek = await SystemFirstDayOfWeek.index();
+      if (!context.mounted) return;
+
+      final DateTime? value = await showDatePicker(
+          context: context,
+          initialDate: initialDate,
+          firstDate: DateTime(1900),
+          lastDate: DateTime.now(),
+          builder: (context, child) => firstDayOfWeek == null
+              ? child!
+              : Localizations.override(
                   context: context,
-                  initialDate: initialDate,
-                  firstDate: DateTime(1900),
-                  lastDate: DateTime.now())
-              .then((value) => {if (value != null) onDatePicked(value)})
-        };
+                  delegates: [FirstDayOfWeekLocalizationsDelegate(firstDayOfWeek)],
+                  child: child,
+                ));
+      if (value != null) onDatePicked(value);
+    }
 
     pickTime(DateTime initialDate, void Function(TimeOfDay) onTimePicked) => {
           showTimePicker(

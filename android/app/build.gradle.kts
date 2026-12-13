@@ -49,3 +49,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // MainActivity uses LocalePreferences, which this library has since 1.12.0.
+    // Flutter's plugins bring in a newer version of the library; the line states
+    // what the app's own code needs.
+    implementation("androidx.core:core:1.12.0")
+}

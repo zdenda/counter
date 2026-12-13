@@ -1,5 +1,6 @@
 import 'package:counter/model/objects/event.dart';
 import 'package:counter/pages/detail/detail.dart';
+import 'package:counter/utils/first_day_of_week.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -300,6 +301,23 @@ void main() {
   });
 
   group('time dialog', () {
+    // What Android answers when the date picker asks for the first day of
+    // the week. Null stands for an answer that says nothing. Without any
+    // answer the question would wait forever in a widget test.
+    String? androidFirstDay;
+
+    setUp(() {
+      androidFirstDay = null;
+      TestWidgetsFlutterBinding.ensureInitialized()
+          .defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              SystemFirstDayOfWeek.channel, (call) async => androidFirstDay);
+    });
+
+    tearDown(() => TestWidgetsFlutterBinding.ensureInitialized()
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemFirstDayOfWeek.channel, null));
+
     Future<int> openDialog(WidgetTester tester) async {
       final id = await openCoffee(tester);
       await tester.longPress(tileTitle('May 17, 2020'));
@@ -334,6 +352,55 @@ void main() {
 
       expect(find.text('Edit event time'), findsNothing);
       expect(model.eventsOf(id).last.time, DateTime(2020, 5, 20, 10, 30));
+    });
+
+    /// Opens the date picker of the dialog. It shows May 2020, in which the
+    /// 17th was a Sunday and the 18th a Monday.
+    Future<Finder> openDatePicker(WidgetTester tester) async {
+      await openDialog(tester);
+      await tester.tap(find.text('May 17, 2020'));
+      await tester.pumpAndSettle();
+      final picker = find.byType(DatePickerDialog);
+      expect(picker, findsOneWidget);
+      return picker;
+    }
+
+    /// How far from the left the cell of [day] is in the calendar.
+    double leftOf(WidgetTester tester, Finder picker, String day) => tester
+        .getCenter(find.descendant(of: picker, matching: find.text(day)))
+        .dx;
+
+    testWidgets('starts the week on the day that is set in Android',
+        (tester) async {
+      androidFirstDay = 'mon';
+
+      final picker = await openDatePicker(tester);
+
+      // Monday the 18th opens a row; Sunday the 17th closes the row above it.
+      expect(leftOf(tester, picker, '18'), lessThan(leftOf(tester, picker, '19')));
+      expect(leftOf(tester, picker, '18'), lessThan(leftOf(tester, picker, '17')));
+      expect(leftOf(tester, picker, '17'), greaterThan(leftOf(tester, picker, '16')));
+    });
+
+    testWidgets('follows Android for any other day too', (tester) async {
+      androidFirstDay = 'sat';
+
+      final picker = await openDatePicker(tester);
+
+      // Saturday the 16th opens the row and Friday the 15th closes the one above.
+      expect(leftOf(tester, picker, '16'), lessThan(leftOf(tester, picker, '17')));
+      expect(leftOf(tester, picker, '16'), lessThan(leftOf(tester, picker, '15')));
+    });
+
+    testWidgets('starts the week on Sunday when Android names no day',
+        (tester) async {
+      androidFirstDay = null;
+
+      final picker = await openDatePicker(tester);
+
+      // Material's own order: Sunday the 17th opens the row.
+      expect(leftOf(tester, picker, '17'), lessThan(leftOf(tester, picker, '18')));
+      expect(leftOf(tester, picker, '17'), lessThan(leftOf(tester, picker, '16')));
     });
 
     testWidgets('opens a time picker for the time', (tester) async {

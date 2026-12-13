@@ -35,6 +35,7 @@ Android only — the repository contains just the `android/` platform folder.
 | State | `provider` — a single `ChangeNotifier`, `AppModel`, provided above `MyApp` in `main()` |
 | Storage | `sqflite` — SQLite database `counter.db` |
 | Dates | `jiffy` — date formatting and "5 minutes ago" texts |
+| First day of the week | Android's own setting (Settings > System > Languages > Regional preferences, Android 14 and newer; without it the default of the system locale). `MainActivity` reads it with `LocalePreferences` and answers on the method channel `eu.zkkn.app.counter/locale`; the date picker asks each time it opens |
 | Export | `path_provider` (temporary file) + `share_plus` (share sheet) |
 | Import | `file_picker` |
 | About dialog | `package_info_plus` (app version) |
@@ -54,8 +55,10 @@ lib/
     home/dialogs.dart       new counter, export/import, about
     detail/detail.dart      one counter and its events (route "/detail")
     detail/dialogs.dart     rename, remove, event note, event time
-  utils/                    small extensions and shared widgets
+  utils/                    small extensions, shared widgets, first day of the week
 test/                       unit and widget tests, see "Tests" below
+android/app/src/main/kotlin/eu/zkkn/app/counter/
+  MainActivity.kt           the app's only Android code: tells Dart the first day of the week
 ```
 
 The UI never talks to the database directly: pages call `AppModel`, which calls
@@ -118,7 +121,7 @@ device or emulator is needed.
 | Folder | What it tests |
 |---|---|
 | `test/model/` | `Counter` and `Event`, including the export format |
-| `test/utils/` | the extensions and the shared dialog button |
+| `test/utils/` | the extensions, the shared dialog button and the first day of the week |
 | `test/pages/` | the home page, the detail page and their dialogs |
 | `test/support/` | helpers, not tests: `FakeAppModel` and the app starter |
 
@@ -128,7 +131,8 @@ plugin, which exists only on a device.
 
 Not covered by tests: the SQL in `Repository`, the caching in `AppModel`,
 export and import (they call plugins and the database directly), and
-everything that happens on Android itself.
+everything that happens on Android itself, which includes `MainActivity`'s
+answer about the first day of the week (the tests answer in its place).
 
 ### Where versions are defined
 
@@ -138,6 +142,7 @@ everything that happens on Android itself.
 | Android Gradle Plugin, Kotlin Gradle Plugin | `android/settings.gradle.kts` |
 | Gradle | `android/gradle/wrapper/gradle-wrapper.properties` |
 | compileSdk, minSdk, targetSdk | Flutter's defaults (`flutter.*` in `android/app/build.gradle.kts`) |
+| `androidx.core`, used by `MainActivity` | `dependencies` in `android/app/build.gradle.kts` — the lowest version the code needs; Flutter's plugins bring in a newer one |
 | Flutter SDK and JDK of the GitHub build | `.github/workflows/build.yml` |
 
 Each Flutter release supports only a range of Android Gradle Plugin, Gradle and
